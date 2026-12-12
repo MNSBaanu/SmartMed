@@ -117,7 +117,8 @@ namespace SmartMed.UI
                 medicine.RequiresPrescription
                     ? "Yes — you must upload a valid prescription when ordering"
                     : "No — you can order without a prescription");
-            AddDetailRow(table, "Use before", medicine.ExpiryDate.ToString("dd MMM yyyy"));
+            AddDetailRow(table, "Use before", medicines.GetCustomerExpiryDisplay(medicine),
+                highlightValue: medicines.IsNearExpiry(medicine));
 
             stack.Controls.Add(table);
 
@@ -128,6 +129,15 @@ namespace SmartMed.UI
             if (medicines.IsLowStock(medicine) && medicine.StockQuantity > 0)
                 stack.Controls.Add(CreateNotePanel(
                     "Only a few left in stock. Order soon if you need this item."));
+
+            if (medicines.IsNearExpiry(medicine))
+            {
+                var daysLeft = medicines.DaysUntilExpiry(medicine);
+                stack.Controls.Add(CreateNotePanel(
+                    $"Expiry alert: this item must be used by {medicine.ExpiryDate:dd MMM yyyy} " +
+                    $"({MedicineService.DescribeDaysLeft(daysLeft)}). If you need it for longer than " +
+                    $"{Math.Max(daysLeft, 0)} day{(daysLeft == 1 ? string.Empty : "s")}, it will expire before you finish it."));
+            }
 
             if (medicines.IsExpired(medicine))
                 stack.Controls.Add(CreateNotePanel(

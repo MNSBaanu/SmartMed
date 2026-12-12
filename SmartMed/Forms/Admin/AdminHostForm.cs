@@ -15,6 +15,8 @@ namespace SmartMed.UI
             public static readonly AdminNavItem Medicines = new AdminNavItem("Medicines");
             public static readonly AdminNavItem Customers = new AdminNavItem("Customers");
             public static readonly AdminNavItem Orders = new AdminNavItem("Orders");
+            public static readonly AdminNavItem Suppliers = new AdminNavItem("Suppliers");
+            public static readonly AdminNavItem Deliveries = new AdminNavItem("Deliveries");
             public static readonly AdminNavItem Reports = new AdminNavItem("Reports");
         }
 
@@ -23,6 +25,10 @@ namespace SmartMed.UI
         private ManageCustomersForm _customersPage;
         private ManageOrdersForm _ordersPage;
         private ReportsForm _reportsPage;
+        private ManageSuppliersForm _suppliersPage;
+        private ManageDeliveriesForm _deliveriesPage;
+        private NavButton btnNavSuppliers;
+        private NavButton btnNavDeliveries;
         private AdminNavItem _activeNav = AdminNavItem.Overview;
         private readonly Timer _clockTimer = new Timer { Interval = 30000 };
         private readonly OrderService _orderAlerts = new OrderService();
@@ -33,6 +39,7 @@ namespace SmartMed.UI
         public AdminHostForm()
         {
             InitializeComponent();
+            CreateSupplyNavButtons();
 
             DoubleBuffered = true;
             ApplyViewChrome();
@@ -137,6 +144,8 @@ namespace SmartMed.UI
                 btnNavMedicines,
                 btnNavCustomers,
                 btnNavOrders,
+                btnNavSuppliers,
+                btnNavDeliveries,
                 btnNavReports,
                 btnNavLogout);
             UiTheme.StyleSidebarProfileFooter(panelProfile, panelAvatar, lblProfileName, lblProfileRole, topNav: true);
@@ -144,6 +153,8 @@ namespace SmartMed.UI
             StyleNavButton(btnNavMedicines, _activeNav == AdminNavItem.Medicines);
             StyleNavButton(btnNavCustomers, _activeNav == AdminNavItem.Customers);
             StyleNavButton(btnNavOrders, _activeNav == AdminNavItem.Orders);
+            StyleNavButton(btnNavSuppliers, _activeNav == AdminNavItem.Suppliers);
+            StyleNavButton(btnNavDeliveries, _activeNav == AdminNavItem.Deliveries);
             StyleNavButton(btnNavReports, _activeNav == AdminNavItem.Reports);
             StyleNavButton(btnNavLogout, false);
             btnNavLogout.Font = new Font(SystemFonts.DefaultFont.FontFamily, 11F, FontStyle.Bold);
@@ -251,6 +262,46 @@ namespace SmartMed.UI
             UpdateTitleBar("Generate Reports");
         }
 
+        private void ShowSuppliers()
+        {
+            if (_suppliersPage == null || _suppliersPage.IsDisposed)
+                _suppliersPage = new ManageSuppliersForm();
+
+            HostPageHelper.ShowInPanel(panelContent, _suppliersPage);
+            _suppliersPage.RefreshPage();
+            UpdateTitleBar("Manage Suppliers");
+        }
+
+        private void ShowDeliveries()
+        {
+            if (_deliveriesPage == null || _deliveriesPage.IsDisposed)
+                _deliveriesPage = new ManageDeliveriesForm();
+
+            HostPageHelper.ShowInPanel(panelContent, _deliveriesPage);
+            _deliveriesPage.RefreshPage();
+            UpdateTitleBar("Manage Deliveries");
+        }
+
+        /// <summary>The Suppliers and Deliveries tabs are created in code so the designer file stays untouched.</summary>
+        private void CreateSupplyNavButtons()
+        {
+            btnNavSuppliers = CreateNavButtonLike(btnNavOrders, "Suppliers", "btnNavSuppliers");
+            btnNavSuppliers.Click += (s, e) => NavigateTo(AdminNavItem.Suppliers);
+            btnNavDeliveries = CreateNavButtonLike(btnNavOrders, "Deliveries", "btnNavDeliveries");
+            btnNavDeliveries.Click += (s, e) => NavigateTo(AdminNavItem.Deliveries);
+        }
+
+        private static NavButton CreateNavButtonLike(Button template, string text, string name) =>
+            new NavButton
+            {
+                Name = name,
+                Text = text,
+                Size = template.Size,
+                Margin = template.Margin,
+                Font = template.Font,
+                UseVisualStyleBackColor = false
+            };
+
         private void UpdateTitleBar(string section)
         {
             lblTitleBar.Text = $"SmartMed Clinical Management - {section}";
@@ -266,6 +317,8 @@ namespace SmartMed.UI
             StyleNavButton(btnNavMedicines, nav == AdminNavItem.Medicines);
             StyleNavButton(btnNavCustomers, nav == AdminNavItem.Customers);
             StyleNavButton(btnNavOrders, nav == AdminNavItem.Orders);
+            StyleNavButton(btnNavSuppliers, nav == AdminNavItem.Suppliers);
+            StyleNavButton(btnNavDeliveries, nav == AdminNavItem.Deliveries);
             StyleNavButton(btnNavReports, nav == AdminNavItem.Reports);
         }
 
@@ -275,6 +328,8 @@ namespace SmartMed.UI
             else if (nav == AdminNavItem.Medicines) { SetActiveNav(nav); ShowMedicines(); }
             else if (nav == AdminNavItem.Customers) { SetActiveNav(nav); ShowCustomers(); }
             else if (nav == AdminNavItem.Orders) { SetActiveNav(nav); ShowOrders(); }
+            else if (nav == AdminNavItem.Suppliers) { SetActiveNav(nav); ShowSuppliers(); }
+            else if (nav == AdminNavItem.Deliveries) { SetActiveNav(nav); ShowDeliveries(); }
             else if (nav == AdminNavItem.Reports) { SetActiveNav(nav); ShowReports(); }
         }
 
@@ -353,6 +408,8 @@ namespace SmartMed.UI
             _customersPage?.Dispose();
             _ordersPage?.Dispose();
             _reportsPage?.Dispose();
+            _suppliersPage?.Dispose();
+            _deliveriesPage?.Dispose();
             base.OnFormClosed(e);
         }
     }

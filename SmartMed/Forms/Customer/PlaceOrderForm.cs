@@ -90,6 +90,7 @@ namespace SmartMed.UI
                 l.PromoDisplay,
                 Applied = l.OfferDisplay,
                 Subtotal = $"LKR {l.Subtotal:N2}",
+                UseBefore = l.ExpiryDisplay,
                 Rx = l.RequiresPrescription ? "Yes" : "No",
                 Prescription = l.PrescriptionDisplay
             }).ToList());
@@ -293,6 +294,16 @@ namespace SmartMed.UI
                 UiTheme.ApplySelectedRowCellStyle(e.CellStyle);
                 return;
             }
+            if (gridCart.Columns[e.ColumnIndex].Name == "UseBefore")
+            {
+                // Near-expiry items show a countdown in brackets; make them stand out.
+                if ((e.Value?.ToString() ?? string.Empty).Contains("("))
+                {
+                    e.CellStyle.ForeColor = Color.DarkOrange;
+                    e.CellStyle.Font = UiTheme.UiFontBold;
+                }
+                return;
+            }
             if (gridCart.Columns[e.ColumnIndex].Name != "Prescription") return;
 
             var value = e.Value?.ToString() ?? string.Empty;
@@ -379,6 +390,19 @@ namespace SmartMed.UI
 
                 SyncCartPrices();
                 UpdateCartTotals();
+
+                // Last chance for the customer to notice items that expire very soon.
+                var expiringSoon = CartService.SelectedItems
+                    .Where(l => l.DaysUntilExpiry < MedicineService.DefaultUsageDays)
+                    .Select(l => $"• {l.MedicineName} — use before {l.ExpiryDate:dd MMM yyyy} ({MedicineService.DescribeDaysLeft(l.DaysUntilExpiry)})")
+                    .ToList();
+                if (expiringSoon.Count > 0
+                    && SmartMedMessageBox.Show(
+                        "These items expire within the next " + MedicineService.DefaultUsageDays + " days:\n\n" +
+                        string.Join("\n", expiringSoon) +
+                        "\n\nMake sure you can finish them before they expire. Continue to payment?",
+                        "Expiry Date Alert", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    return;
 
                 PaymentResult payment;
                 using (var paymentDialog = new PaymentCheckoutDialog(CartService.SelectedTotal))
