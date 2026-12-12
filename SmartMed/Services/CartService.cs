@@ -18,7 +18,14 @@ namespace SmartMed.Services
         public bool RequiresPrescription { get; set; }
         public string PrescriptionPath { get; set; }
         public bool SelectedForCheckout { get; set; } = true;
+        public DateTime ExpiryDate { get; set; }
         public decimal Subtotal => UnitPrice * Quantity;
+
+        public int DaysUntilExpiry => (ExpiryDate.Date - DateTime.Today).Days;
+
+        public string ExpiryDisplay => DaysUntilExpiry <= MedicineService.CustomerExpiryWarningDays
+            ? $"{ExpiryDate:dd MMM yyyy} ({MedicineService.DescribeDaysLeft(DaysUntilExpiry)})"
+            : ExpiryDate.ToString("dd MMM yyyy");
 
         public string DiscountDisplay => PromoApplied ? $"{DiscountPercent:N0}%" : "—";
         public string PromoDisplay => PromoApplied ? "Active" : "—";
@@ -160,6 +167,7 @@ namespace SmartMed.Services
                 existing.ListPrice = fresh.Price;
                 existing.DiscountPercent = fresh.DiscountPercent;
                 existing.PromoApplied = promoApplied;
+                existing.ExpiryDate = fresh.ExpiryDate;
             }
             else
             {
@@ -244,6 +252,7 @@ namespace SmartMed.Services
                 line.PromoApplied = medicines.IsDiscountApplicable(fresh);
                 line.RequiresPrescription = fresh.RequiresPrescription;
                 line.MedicineName = fresh.MedicineName;
+                line.ExpiryDate = fresh.ExpiryDate;
             }
         }
 
@@ -260,6 +269,7 @@ namespace SmartMed.Services
                 PromoApplied = medicines.IsDiscountApplicable(fresh),
                 RequiresPrescription = fresh.RequiresPrescription,
                 PrescriptionPath = prescriptionPath,
+                ExpiryDate = fresh.ExpiryDate,
                 SelectedForCheckout = true
             };
         }

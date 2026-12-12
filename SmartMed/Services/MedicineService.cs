@@ -239,6 +239,54 @@ namespace SmartMed.Services
             return ExpiryValid;
         }
 
+        /// <summary>Days customers are warned ahead of a medicine's use-before date.</summary>
+        public const int CustomerExpiryWarningDays = 30;
+
+        /// <summary>Default number of days a customer expects to use a medicine for.</summary>
+        public const int DefaultUsageDays = 7;
+
+        public int DaysUntilExpiry(Medicine m) =>
+            m == null ? 0 : (m.ExpiryDate.Date - DateTime.Today).Days;
+
+        public bool IsNearExpiry(Medicine m, int warningDays = CustomerExpiryWarningDays) =>
+            m != null && CheckExpiry(m, warningDays) == ExpiryExpiringSoon;
+
+        public static string DescribeDaysLeft(int days)
+        {
+            if (days < 0) return "expired";
+            if (days == 0) return "expires today";
+            if (days == 1) return "1 day left";
+            return $"{days} days left";
+        }
+
+        /// <summary>Use-before date with a countdown when it is close, e.g. "15 Mar 2027 (3 days left)".</summary>
+        public string GetCustomerExpiryDisplay(Medicine m, int warningDays = CustomerExpiryWarningDays)
+        {
+            if (m == null) return "—";
+            var date = m.ExpiryDate.ToString("dd MMM yyyy");
+            return CheckExpiry(m, warningDays) == ExpiryValid
+                ? date
+                : $"{date} ({DescribeDaysLeft(DaysUntilExpiry(m))})";
+        }
+
+        /// <summary>
+        /// Returns a warning when the medicine will expire before the customer finishes using it,
+        /// or null when the use-before date covers the whole usage period.
+        /// </summary>
+        public string GetUsageExpiryWarning(Medicine m, int usageDays)
+        {
+            if (m == null || usageDays <= 0) return null;
+            var daysLeft = DaysUntilExpiry(m);
+            if (daysLeft >= usageDays) return null;
+
+            var when = daysLeft <= 0
+                ? "today"
+                : $"in {daysLeft} day{(daysLeft == 1 ? string.Empty : "s")}";
+            return $"{m.MedicineName} expires {when} ({m.ExpiryDate:dd MMM yyyy}).\n" +
+                   $"You plan to use it for {usageDays} day{(usageDays == 1 ? string.Empty : "s")}, " +
+                   "so it will expire before you finish it.";
+        }
+
         public bool IsLowStock(Medicine m, int threshold = 20) => m.StockQuantity <= threshold;
 
         public bool IsPromotionActive(Medicine m)

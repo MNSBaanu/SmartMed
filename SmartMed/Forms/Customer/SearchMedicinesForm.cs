@@ -15,6 +15,7 @@ namespace SmartMed.UI
         private readonly bool _servicesReady;
         private bool _runtimeWired;
         private bool _chromeApplied;
+        private const string UsageDaysColumn = "UsageDays";
 
         public SearchMedicinesForm()
         {
@@ -85,8 +86,25 @@ namespace SmartMed.UI
             UiTheme.WireClinicalPlaceholderTextBox(txtMinPrice, "Min");
             UiTheme.WireClinicalPlaceholderTextBox(txtMaxPrice, "Max");
 
+            grid.CellFormatting += Grid_CellFormatting;
+
             RefreshCategoryFilter();
             ApplyFilters();
+        }
+
+        private void Grid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (!_servicesReady || e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            if (grid.Columns[e.ColumnIndex].Name != "UseBefore") return;
+
+            // Highlight medicines whose use-before date is close so customers notice it before buying.
+            var text = e.Value?.ToString() ?? string.Empty;
+            if (text.IndexOf("left", StringComparison.OrdinalIgnoreCase) >= 0
+                || text.IndexOf("today", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                e.CellStyle.ForeColor = Color.DarkOrange;
+                e.CellStyle.Font = UiTheme.UiFontBold;
+            }
         }
 
         private void BtnSearch_Click(object sender, EventArgs e) => ApplyFilters();
@@ -154,6 +172,7 @@ namespace SmartMed.UI
                     Price = $"LKR {_medicines.GetEffectivePrice(m):N2}",
                     m.StockQuantity,
                     Rx = m.RequiresPrescription ? "Yes" : "No",
+                    UseBefore = _medicines.GetCustomerExpiryDisplay(m),
                     Discount = _medicines.GetCustomerDiscountDisplay(m),
                     Promo = _medicines.GetCustomerPromoDisplay(m)
                 })
@@ -184,7 +203,7 @@ namespace SmartMed.UI
             grid.EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2;
 
             foreach (DataGridViewColumn col in grid.Columns)
-                col.ReadOnly = col.Name != "Qty";
+                col.ReadOnly = col.Name != "Qty" && col.Name != UsageDaysColumn;
 
             if (!grid.Columns.Contains("Qty"))
             {
@@ -204,6 +223,24 @@ namespace SmartMed.UI
                 grid.Columns["Qty"].ReadOnly = false;
             }
             grid.Columns["Qty"].DefaultCellStyle.Padding = new Padding(2, 0, 20, 0);
+
+            if (!grid.Columns.Contains(UsageDaysColumn))
+            {
+                grid.Columns.Add(new DataGridViewNumericUpDownColumn
+                {
+                    Name = UsageDaysColumn,
+                    HeaderText = "Use for (days)",
+                    ToolTipText = "How many days you need this medicine for. We warn you if it expires sooner.",
+                    Width = 110,
+                    ReadOnly = false,
+                    Minimum = 1,
+                    Maximum = 365,
+                    AutoSizeMode = DataGridViewAutoSizeColumnMode.None
+                });
+            }
+            grid.Columns[UsageDaysColumn].ReadOnly = false;
+            grid.Columns[UsageDaysColumn].HeaderText = "Use for (days)";
+            grid.Columns[UsageDaysColumn].DefaultCellStyle.Padding = new Padding(2, 0, 20, 0);
 
             if (!grid.Columns.Contains("DetailsBtn"))
             {
@@ -238,6 +275,8 @@ namespace SmartMed.UI
                 if (row.IsNewRow) continue;
                 if (row.Cells["Qty"].Value == null)
                     row.Cells["Qty"].Value = "1";
+                if (row.Cells[UsageDaysColumn].Value == null)
+                    row.Cells[UsageDaysColumn].Value = MedicineService.DefaultUsageDays.ToString(CultureInfo.InvariantCulture);
             }
         }
 
@@ -288,6 +327,17 @@ namespace SmartMed.UI
                 var qty = 1;
                 if (decimal.TryParse(row.Cells["Qty"].Value?.ToString(), out var qtyVal) && qtyVal >= 1)
                     qty = (int)qtyVal;
+
+                // Warn when the medicine would expire before the customer finishes using it.
+                var usageDays = MedicineService.DefaultUsageDays;
+                if (decimal.TryParse(row.Cells[UsageDaysColumn].Value?.ToString(), out var daysVal) && daysVal >= 1)
+                    usageDays = (int)daysVal;
+                var expiryWarning = _medicines.GetUsageExpiryWarning(medicine, usageDays);
+                if (expiryWarning != null
+                    && SmartMedMessageBox.Show(expiryWarning + "\n\nDo you still want to add it to your cart?",
+                        "Expiry Date Alert", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    return;
+
                 CartService.Add(medicine, qty, _medicines);
                 var offer = _medicines.GetCustomerOfferDisplay(medicine);
                 var message = offer != "—"
