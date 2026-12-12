@@ -767,6 +767,7 @@ namespace SmartMed.UI
                     UiTheme.StyleTextBox(tb);
                 UiTheme.StyleComboBox(cmbCat);
                 cmbCat.Items.AddRange(DefaultCategories);
+                WireSupplierAutoComplete(txtSupplier);
 
                 chkPromo.CheckedChanged += (s, e) =>
                 {
@@ -948,6 +949,23 @@ namespace SmartMed.UI
                 SideEffects = OptionalText(txtSideEffects),
                 PackSize = OptionalText(txtPackSize)
             };
+        }
+
+        /// <summary>Suggest names from the Suppliers page so medicines link to a managed supplier.</summary>
+        private static void WireSupplierAutoComplete(TextBox txtSupplier)
+        {
+            try
+            {
+                var names = new AutoCompleteStringCollection();
+                names.AddRange(new SupplierService().GetActive().Select(s => s.SupplierName).ToArray());
+                txtSupplier.AutoCompleteCustomSource = names;
+                txtSupplier.AutoCompleteSource = AutoCompleteSource.CustomSource;
+                txtSupplier.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            }
+            catch
+            {
+                // Supplier table unavailable: the field still accepts free text.
+            }
         }
 
         private static string OptionalText(TextBox textBox) =>

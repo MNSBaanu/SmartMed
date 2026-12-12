@@ -39,6 +39,9 @@ VALUES (
 ```
 
 4. Customers register in the app (or use the registration form).
+5. The `Supplier` and `Delivery` tables are created automatically the first time the app starts
+   (see `SmartMed/Data/SchemaMigrator.cs`). Existing supplier names on medicines are imported as suppliers;
+   add their phone numbers on the **Suppliers** page.
 
 ### 2. Connection string
 
@@ -91,11 +94,15 @@ SmartMed/
 - Medicine CRUD
 - Customer management
 - Order status updates (*Pending*, *Ready for Pickup*, *Delivered*)
+- Supplier management (add, edit, deactivate, delete; contact details; medicines supplied)
+- Delivery management (order restocks from suppliers, track pending/overdue, mark received to add stock, cancel)
 - Reports (sales, stock, order history)
 
 ### Customer
 - Registration and login
 - Medicine search (linear search + filter by name, category, price)
+- Expiry date alerts: use-before date with a countdown when it is within 30 days, and a warning when a
+  medicine expires before the number of days you plan to use it (set in *Use for (days)*)
 - Place orders (cart)
 - Track orders
 - Profile management
